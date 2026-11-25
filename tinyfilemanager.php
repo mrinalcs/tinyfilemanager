@@ -1,7 +1,4 @@
 <?php
-//Default Configuration
-$CONFIG = '{"lang":"en","error_reporting":false,"show_hidden":false,"hide_Cols":false,"theme":"light"}';
-
 /**
  * H3K ~ Tiny File Manager V2.6
  * @author CCP Programmers
@@ -15,135 +12,118 @@ define('VERSION', '2.6');
 //Application Title
 define('APP_TITLE', 'Tiny File Manager');
 
-// --- EDIT BELOW CONFIGURATION CAREFULLY ---
+// Load embedded configuration & user store (stored after __halt_compiler() as ADMIN_DATA_B64)
+$cfg = new FM_Config();
+$cfg_settings = $cfg->data['settings'];
 
 // Auth with login/password
 // set true/false to enable/disable it
 // Is independent from IP white- and blacklisting
-$use_auth = true;
+$use_auth = (bool)$cfg_settings['use_auth'];
 
-// Login user name and password
-// Users: array('Username' => 'Password', 'Username2' => 'Password2', ...)
-// Generate secure password hash - https://tinyfilemanager.github.io/docs/pwd.html
-$auth_users = array(
-    'admin' => '$2y$10$/K.hjNr84lLNDt8fTXjoI.DBp6PpeyoJ.mGwrrLuCZfAwfSAGqhOW', //admin@123
-    'user' => '$2y$10$Fg6Dz8oH9fPoZ2jJan5tZuv6Z4Kp7avtQ9bDfrdRntXtPeiMAZyGO' //12345
-);
-
-// Readonly users
-// e.g. array('users', 'guest', ...)
-$readonly_users = array(
-    'user'
-);
+// Users hydrated from embedded ADMIN_DATA_B64 store
+$auth_users = array();
+$readonly_users = array();
+$directories_users = array();
+$super_users = array();
+if (!empty($cfg->data['users']) && is_array($cfg->data['users'])) {
+    foreach ($cfg->data['users'] as $u_name => $u_info) {
+        if (!is_array($u_info) || empty($u_info['password'])) {
+            continue;
+        }
+        $auth_users[$u_name] = $u_info['password'];
+        if (!empty($u_info['readonly'])) {
+            $readonly_users[] = $u_name;
+        }
+        if (!empty($u_info['directory'])) {
+            $directories_users[$u_name] = $u_info['directory'];
+        }
+        if (isset($u_info['role']) && $u_info['role'] === 'superadmin') {
+            $super_users[] = $u_name;
+        }
+    }
+}
 
 // Global readonly, including when auth is not being used
-$global_readonly = false;
-
-// user specific directories
-// array('Username' => 'Directory path', 'Username2' => 'Directory path', ...)
-$directories_users = array();
+$global_readonly = (bool)$cfg_settings['global_readonly'];
 
 // Enable highlight.js (https://highlightjs.org/) on view's page
-$use_highlightjs = true;
+$use_highlightjs = (bool)$cfg_settings['use_highlightjs'];
 
-// highlight.js style
-// for dark theme use 'ir-black'
-$highlightjs_style = 'vs';
+// highlight.js style (for dark theme use 'ir-black')
+$highlightjs_style = (string)$cfg_settings['highlightjs_style'];
 
 // Enable ace.js (https://ace.c9.io/) on view's page
-$edit_files = true;
+$edit_files = (bool)$cfg_settings['edit_files'];
 
 // Default timezone for date() and time()
-// Doc - http://php.net/manual/en/timezones.php
-$default_timezone = 'Etc/UTC'; // UTC
+$default_timezone = (string)$cfg_settings['default_timezone'];
 
-// Root path for file manager
-// use absolute path of directory i.e: '/var/www/folder' or $_SERVER['DOCUMENT_ROOT'].'/folder'
-//make sure update $root_url in next section
-$root_path = $_SERVER['DOCUMENT_ROOT'];
+// Root path for file manager (defaults to $_SERVER['DOCUMENT_ROOT'] when empty)
+$root_path = !empty($cfg_settings['root_path']) ? (string)$cfg_settings['root_path'] : (isset($_SERVER['DOCUMENT_ROOT']) ? $_SERVER['DOCUMENT_ROOT'] : __DIR__);
 
-// Root url for links in file manager.Relative to $http_host. Variants: '', 'path/to/subfolder'
-// Will not working if $root_path will be outside of server document root
-$root_url = '';
+// Root url for links in file manager. Relative to $http_host.
+$root_url = (string)$cfg_settings['root_url'];
 
-// Server hostname. Can set manually if wrong
-// $_SERVER['HTTP_HOST'].'/folder'
-$http_host = $_SERVER['HTTP_HOST'];
+// Server hostname (defaults to $_SERVER['HTTP_HOST'] when empty)
+$http_host = !empty($cfg_settings['http_host']) ? (string)$cfg_settings['http_host'] : (isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'localhost');
 
 // input encoding for iconv
-$iconv_input_encoding = 'UTF-8';
+$iconv_input_encoding = (string)$cfg_settings['iconv_input_encoding'];
 
 // date() format for file modification date
-// Doc - https://www.php.net/manual/en/function.date.php
-$datetime_format = 'm/d/Y g:i A';
+$datetime_format = (string)$cfg_settings['datetime_format'];
 
-// Path display mode when viewing file information
-// 'full' => show full path
-// 'relative' => show path relative to root_path
-// 'host' => show path on the host
-$path_display_mode = 'full';
+// Path display mode when viewing file information ('full', 'relative', 'host')
+$path_display_mode = (string)$cfg_settings['path_display_mode'];
 
 // Allowed file extensions for create and rename files
-// e.g. 'txt,html,css,js'
-$allowed_file_extensions = '';
+$allowed_file_extensions = (string)$cfg_settings['allowed_file_extensions'];
 
 // Allowed file extensions for upload files
-// e.g. 'gif,png,jpg,html,txt'
-$allowed_upload_extensions = '';
+$allowed_upload_extensions = (string)$cfg_settings['allowed_upload_extensions'];
 
-// Favicon path. This can be either a full url to an .PNG image, or a path based on the document root.
-// full path, e.g http://example.com/favicon.png
-// local path, e.g images/icons/favicon.png
-$favicon_path = '';
+// Favicon path
+$favicon_path = (string)$cfg_settings['favicon_path'];
 
-// Files and folders to excluded from listing
-// e.g. array('myfile.html', 'personal-folder', '*.php', '/path/to/folder', ...)
-$exclude_items = array();
+// Files and folders to exclude from listing
+$exclude_items = is_array($cfg_settings['exclude_items']) ? $cfg_settings['exclude_items'] : array();
 
-// Online office Docs Viewer
-// Available rules are 'google', 'microsoft' or false
-// Google => View documents using Google Docs Viewer
-// Microsoft => View documents using Microsoft Web Apps Viewer
-// false => disable online doc viewer
-$online_viewer = 'google';
+// Online office Docs Viewer ('google', 'microsoft' or false)
+$online_viewer = $cfg_settings['online_viewer'];
 
 // Sticky Nav bar
-// true => enable sticky header
-// false => disable sticky header
-$sticky_navbar = true;
+$sticky_navbar = (bool)$cfg_settings['sticky_navbar'];
 
 // Maximum file upload size
-// Increase the following values in php.ini to work properly
-// memory_limit, upload_max_filesize, post_max_size
-$max_upload_size_bytes = 5000000000; // size 5,000,000,000 bytes (~5GB)
+$max_upload_size_bytes = (int)$cfg_settings['max_upload_size_bytes'];
 
-// chunk size used for upload
-// eg. decrease to 1MB if nginx reports problem 413 entity too large
-$upload_chunk_size_bytes = 2000000; // chunk size 2,000,000 bytes (~2MB)
+// Chunk size used for upload
+$upload_chunk_size_bytes = (int)$cfg_settings['upload_chunk_size_bytes'];
 
-// Possible rules are 'OFF', 'AND' or 'OR'
-// OFF => Don't check connection IP, defaults to OFF
-// AND => Connection must be on the whitelist, and not on the blacklist
-// OR => Connection must be on the whitelist, or not on the blacklist
-$ip_ruleset = 'OFF';
+// IP ruleset ('OFF', 'AND', or 'OR')
+$ip_ruleset = (string)$cfg_settings['ip_ruleset'];
 
 // Should users be notified of their block?
-$ip_silent = true;
+$ip_silent = (bool)$cfg_settings['ip_silent'];
 
 // IP-addresses, both ipv4 and ipv6
-$ip_whitelist = array(
-    '127.0.0.1',    // local ipv4
-    '::1'           // local ipv6
-);
+$ip_whitelist = is_array($cfg_settings['ip_whitelist']) ? $cfg_settings['ip_whitelist'] : array('127.0.0.1', '::1');
+$ip_blacklist = is_array($cfg_settings['ip_blacklist']) ? $cfg_settings['ip_blacklist'] : array('0.0.0.0', '::');
 
-// IP-addresses, both ipv4 and ipv6
-$ip_blacklist = array(
-    '0.0.0.0',      // non-routable meta ipv4
-    '::'            // non-routable meta ipv6
-);
+// Ace editor settings
+$ace_fontsize = (int)$cfg_settings['ace_fontsize'];
+$ace_theme = (string)$cfg_settings['ace_theme'];
+
+// Default language, display, error reporting & theme
+$lang = (string)$cfg_settings['lang'];
+$show_hidden_files = (bool)$cfg_settings['show_hidden'];
+$report_errors = (bool)$cfg_settings['error_reporting'];
+$hide_Cols = (bool)$cfg_settings['hide_Cols'];
+$theme = (string)$cfg_settings['theme'];
 
 // extension => language for advanced editor
-$ext_language = array(
+$ext_language = is_array($cfg_settings['ext_language']) && !empty($cfg_settings['ext_language']) ? $cfg_settings['ext_language'] : array(
     'js' => 'javascript',
     'ts' => 'typescript',
     'py' => 'python',
@@ -163,7 +143,7 @@ $ext_language = array(
     'htaccess' => 'apache_conf',
 );
 
-// if User has the external config file, try to use it to override the default config above [config.php]
+// if User has the external config file, try to use it to override the embedded config [config.php]
 // sample config - https://tinyfilemanager.github.io/config-sample.txt
 $config_file = __DIR__ . '/config.php';
 if (is_readable($config_file)) {
@@ -201,24 +181,6 @@ define('UPLOAD_CHUNK_SIZE', $upload_chunk_size_bytes);
 if (!defined('FM_SESSION_ID')) {
     define('FM_SESSION_ID', 'filemanager');
 }
-
-// Configuration
-$cfg = new FM_Config();
-
-// Default language
-$lang = isset($cfg->data['lang']) ? $cfg->data['lang'] : 'en';
-
-// Show or hide files and folders that starts with a dot
-$show_hidden_files = isset($cfg->data['show_hidden']) ? $cfg->data['show_hidden'] : true;
-
-// PHP error reporting - false = Turns off Errors, true = Turns on Errors
-$report_errors = isset($cfg->data['error_reporting']) ? $cfg->data['error_reporting'] : true;
-
-// Hide Permissions and Owner cols in file-listing
-$hide_Cols = isset($cfg->data['hide_Cols']) ? $cfg->data['hide_Cols'] : true;
-
-// Theme
-$theme = isset($cfg->data['theme']) ? $cfg->data['theme'] : 'light';
 
 define('FM_THEME', $theme);
 
@@ -277,9 +239,8 @@ if (empty($_SESSION['token'])) {
     }
 }
 
-if (empty($auth_users)) {
-    $use_auth = false;
-}
+// Detect first-run setup when authentication is enabled and no users exist yet
+$fm_needs_setup = ($use_auth && empty($auth_users) && !defined('FM_EMBED'));
 
 $is_https = isset($_SERVER['HTTPS']) && (strtolower($_SERVER['HTTPS']) == 'on' || $_SERVER['HTTPS'] == 1)
     || isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] == 'https';
@@ -345,6 +306,122 @@ if ($ip_ruleset != 'OFF') {
         }
         exit();
     }
+}
+
+// Initial Setup: Create Super User when no users are configured yet
+if ($fm_needs_setup) {
+    if (isset($_POST['fm_setup_usr'], $_POST['fm_setup_pwd'], $_POST['fm_setup_pwd_confirm'], $_POST['token'])) {
+        if (!verifyToken($_POST['token'])) {
+            fm_set_msg(lng('Invalid Token.'), 'error');
+            fm_redirect(FM_SELF_URL);
+        }
+        $setup_usr = trim($_POST['fm_setup_usr']);
+        $setup_pwd = $_POST['fm_setup_pwd'];
+        $setup_pwd_confirm = $_POST['fm_setup_pwd_confirm'];
+
+        if (!preg_match('/^[a-zA-Z0-9._-]{3,64}$/', $setup_usr)) {
+            fm_set_msg(lng('Username must be 3-64 characters (letters, numbers, dot, underscore, hyphen).'), 'error');
+            fm_redirect(FM_SELF_URL);
+        } elseif (strlen($setup_pwd) < 6) {
+            fm_set_msg(lng('Password must be at least 6 characters long.'), 'error');
+            fm_redirect(FM_SELF_URL);
+        } elseif ($setup_pwd !== $setup_pwd_confirm) {
+            fm_set_msg(lng('Passwords do not match.'), 'error');
+            fm_redirect(FM_SELF_URL);
+        } elseif (!function_exists('password_hash')) {
+            fm_set_msg(lng('password_hash not supported, Upgrade PHP version'), 'error');
+            fm_redirect(FM_SELF_URL);
+        } else {
+            $cfg->data['users'][$setup_usr] = array(
+                'password' => password_hash($setup_pwd, PASSWORD_DEFAULT),
+                'role' => 'superadmin',
+                'readonly' => false,
+                'directory' => ''
+            );
+            if ($cfg->save()) {
+                if (function_exists('session_regenerate_id')) {
+                    @session_regenerate_id(true);
+                }
+                $_SESSION[FM_SESSION_ID]['logged'] = $setup_usr;
+                fm_set_msg(lng('Super user created successfully. You are now logged in.'));
+                fm_redirect(FM_SELF_URL);
+            } else {
+                unset($cfg->data['users'][$setup_usr]);
+                fm_set_msg(lng('Failed to save configuration. Please ensure this PHP file is writable by the web server.'), 'error');
+                fm_redirect(FM_SELF_URL);
+            }
+        }
+    }
+
+    unset($_SESSION[FM_SESSION_ID]['logged']);
+    fm_show_header_login();
+?>
+        <section class="h-100">
+            <div class="container h-100">
+                <div class="row justify-content-md-center align-content-center h-100vh">
+                    <div class="card-wrapper">
+                        <div class="card fat" data-bs-theme="<?php echo FM_THEME; ?>">
+                            <div class="card-body">
+                                <form class="form-signin" action="" method="post" autocomplete="off">
+                                    <div class="mb-3">
+                                        <div class="brand">
+                                            <svg version="1.0" xmlns="http://www.w3.org/2000/svg" width="100%" height="80px" viewBox="0 0 238.000000 140.000000" aria-label="H3K Tiny File Manager">
+                                                <g transform="translate(0.000000,140.000000) scale(0.100000,-0.100000)" fill="#000000" stroke="none">
+                                                    <path d="M160 700 l0 -600 110 0 110 0 0 260 0 260 70 0 70 0 0 -260 0 -260 110 0 110 0 0 600 0 600 -110 0 -110 0 0 -260 0 -260 -70 0 -70 0 0 260 0 260 -110 0 -110 0 0 -600z" />
+                                                    <path fill="#003500" d="M1008 1227 l-108 -72 0 -117 0 -118 110 0 110 0 0 110 0 110 70 0 70 0 0 -180 0 -180 -125 0 c-69 0 -125 -3 -125 -6 0 -3 23 -39 52 -80 l52 -74 73 0 73 0 0 -185 0 -185 -70 0 -70 0 0 115 0 115 -110 0 -110 0 0 -190 0 -190 181 0 181 0 109 73 108 72 1 181 0 181 -69 48 -68 49 68 50 69 49 0 249 0 248 -182 -1 -183 0 -107 -72z" />
+                                                    <path d="M1640 700 l0 -600 110 0 110 0 0 208 0 208 35 34 35 34 35 -34 35 -34 0 -208 0 -208 110 0 110 0 0 212 0 213 -87 87 -88 88 88 88 87 87 0 213 0 212 -110 0 -110 0 0 -208 0 -208 -70 -69 -70 -69 0 277 0 277 -110 0 -110 0 0 -600z" />
+                                                </g>
+                                            </svg>
+                                        </div>
+                                        <div class="text-center">
+                                            <h1 class="card-title"><?php echo APP_TITLE; ?></h1>
+                                            <p class="text-muted small mb-0"><?php echo lng('Initial Setup - Create Super User'); ?></p>
+                                        </div>
+                                    </div>
+                                    <hr />
+                                    <?php if (!is_writable(__FILE__)): ?>
+                                        <div class="alert alert-warning small">
+                                            <i class="fa fa-exclamation-triangle"></i> <?php echo lng('Warning: This PHP file is not writable. Please update file permissions before creating the super user.'); ?>
+                                        </div>
+                                    <?php endif; ?>
+                                    <div class="mb-3">
+                                        <label for="fm_setup_usr" class="pb-1"><?php echo lng('Username'); ?></label>
+                                        <input type="text" class="form-control" id="fm_setup_usr" name="fm_setup_usr" minlength="3" maxlength="64" pattern="[a-zA-Z0-9._-]{3,64}" required autofocus>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label for="fm_setup_pwd" class="pb-1"><?php echo lng('Password'); ?></label>
+                                        <input type="password" class="form-control" id="fm_setup_pwd" name="fm_setup_pwd" minlength="6" required>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label for="fm_setup_pwd_confirm" class="pb-1"><?php echo lng('Confirm Password'); ?></label>
+                                        <input type="password" class="form-control" id="fm_setup_pwd_confirm" name="fm_setup_pwd_confirm" minlength="6" required>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <?php fm_show_message(); ?>
+                                    </div>
+                                    <input type="hidden" name="token" value="<?php echo htmlentities($_SESSION['token']); ?>" />
+                                    <div class="mb-3">
+                                        <button type="submit" class="btn btn-success btn-block w-100 mt-2" role="button">
+                                            <i class="fa fa-user-plus"></i> <?php echo lng('Create Super User'); ?>
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                        <div class="footer text-center">
+                            &mdash;&mdash; &copy;
+                            <a href="https://tinyfilemanager.github.io/" target="_blank" class="text-decoration-none text-muted" data-version="<?php echo VERSION; ?>">CCP Programmers</a> &mdash;&mdash;
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+<?php
+    fm_show_footer_login();
+    exit;
 }
 
 // Checking if the user is logged in or not. If not, it will show the login form.
@@ -452,6 +529,7 @@ defined('FM_UPLOAD_EXTENSION') || define('FM_UPLOAD_EXTENSION', $allowed_upload_
 defined('FM_EXCLUDE_ITEMS') || define('FM_EXCLUDE_ITEMS', (version_compare(PHP_VERSION, '7.0.0', '<') ? serialize($exclude_items) : $exclude_items));
 defined('FM_DOC_VIEWER') || define('FM_DOC_VIEWER', $online_viewer);
 define('FM_READONLY', $global_readonly || ($use_auth && !empty($readonly_users) && isset($_SESSION[FM_SESSION_ID]['logged']) && in_array($_SESSION[FM_SESSION_ID]['logged'], $readonly_users)));
+define('FM_IS_SUPERADMIN', !$use_auth || (isset($_SESSION[FM_SESSION_ID]['logged']) && (in_array($_SESSION[FM_SESSION_ID]['logged'], $super_users) || (empty($super_users) && !FM_READONLY))));
 define('FM_IS_WIN', DIRECTORY_SEPARATOR == '\\');
 
 // always use ?p=
@@ -467,7 +545,12 @@ $p = fm_clean_path($p);
 
 // for ajax request - save
 $input = file_get_contents('php://input');
-$_POST = (strpos($input, 'ajax') != FALSE && strpos($input, 'save') != FALSE) ? json_decode($input, true) : $_POST;
+if (strpos($input, 'ajax') !== false && strpos($input, 'save') !== false) {
+    $decoded_input = json_decode($input, true);
+    if (is_array($decoded_input)) {
+        $_POST = $decoded_input;
+    }
+}
 
 // instead globals vars
 define('FM_PATH', $p);
@@ -497,7 +580,8 @@ if ((isset($_SESSION[FM_SESSION_ID]['logged'], $auth_users[$_SESSION[FM_SESSION_
         exit();
     }
 
-    if(FM_READONLY){
+    $is_admin_cfg_action = FM_IS_SUPERADMIN && isset($_POST['type']) && in_array($_POST['type'], array('settings', 'user_upsert', 'user_delete'));
+    if (FM_READONLY && !$is_admin_cfg_action) {
         exit();
     }
 
@@ -559,46 +643,256 @@ if ((isset($_SESSION[FM_SESSION_ID]['logged'], $auth_users[$_SESSION[FM_SESSION_
         }
     }
 
-    // Save Config
+    // Save Config (persists all settings into embedded ADMIN_DATA_B64 payload)
     if (isset($_POST['type']) && $_POST['type'] == "settings") {
+        header('Content-Type: application/json');
+        if (!FM_IS_SUPERADMIN) {
+            header('HTTP/1.1 403 Forbidden');
+            echo json_encode(array('status' => 'error', 'message' => lng('Access denied. Super admin privileges required.')));
+            exit();
+        }
         global $cfg, $lang, $report_errors, $show_hidden_files, $lang_list, $hide_Cols, $theme;
-        $newLng = $_POST['js-language'];
+        $newLng = isset($_POST['js-language']) ? $_POST['js-language'] : 'en';
         fm_get_translations([]);
         if (!array_key_exists($newLng, $lang_list)) {
             $newLng = 'en';
         }
 
-        $erp = isset($_POST['js-error-report']) && $_POST['js-error-report'] == "true" ? true : false;
-        $shf = isset($_POST['js-show-hidden']) && $_POST['js-show-hidden'] == "true" ? true : false;
-        $hco = isset($_POST['js-hide-cols']) && $_POST['js-hide-cols'] == "true" ? true : false;
-        $te3 = $_POST['js-theme-3'];
+        $s = &$cfg->data['settings'];
+        $s['lang'] = $newLng;
+        $lang = $newLng;
+        $s['error_reporting'] = isset($_POST['js-error-report']) && $_POST['js-error-report'] == "true";
+        $report_errors = $s['error_reporting'];
+        $s['show_hidden'] = isset($_POST['js-show-hidden']) && $_POST['js-show-hidden'] == "true";
+        $show_hidden_files = $s['show_hidden'];
+        $s['hide_Cols'] = isset($_POST['js-hide-cols']) && $_POST['js-hide-cols'] == "true";
+        $hide_Cols = $s['hide_Cols'];
+        $te3 = isset($_POST['js-theme-3']) && in_array($_POST['js-theme-3'], array('light', 'dark')) ? $_POST['js-theme-3'] : 'light';
+        $s['theme'] = $te3;
+        $theme = $te3;
 
-        if ($cfg->data['lang'] != $newLng) {
-            $cfg->data['lang'] = $newLng;
-            $lang = $newLng;
+        // Extended settings
+        $s['sticky_navbar'] = isset($_POST['js-sticky-navbar']) && $_POST['js-sticky-navbar'] == "true";
+        $s['edit_files'] = isset($_POST['js-edit-files']) && $_POST['js-edit-files'] == "true";
+        $s['use_highlightjs'] = isset($_POST['js-use-highlightjs']) && $_POST['js-use-highlightjs'] == "true";
+        $s['use_auth'] = isset($_POST['js-use-auth']) && $_POST['js-use-auth'] == "true";
+        $s['global_readonly'] = isset($_POST['js-global-readonly']) && $_POST['js-global-readonly'] == "true";
+        $s['ip_silent'] = isset($_POST['js-ip-silent']) && $_POST['js-ip-silent'] == "true";
+
+        if (isset($_POST['js-highlightjs-style'])) {
+            $s['highlightjs_style'] = trim($_POST['js-highlightjs-style']) !== '' ? trim($_POST['js-highlightjs-style']) : 'vs';
         }
-        if ($cfg->data['error_reporting'] != $erp) {
-            $cfg->data['error_reporting'] = $erp;
-            $report_errors = $erp;
+        if (isset($_POST['js-default-timezone'])) {
+            $tz = trim($_POST['js-default-timezone']);
+            if ($tz !== '' && in_array($tz, timezone_identifiers_list())) {
+                $s['default_timezone'] = $tz;
+            }
         }
-        if ($cfg->data['show_hidden'] != $shf) {
-            $cfg->data['show_hidden'] = $shf;
-            $show_hidden_files = $shf;
+        if (isset($_POST['js-datetime-format'])) {
+            $dtf = trim($_POST['js-datetime-format']);
+            if ($dtf !== '') {
+                $s['datetime_format'] = $dtf;
+            }
         }
-        if ($cfg->data['show_hidden'] != $shf) {
-            $cfg->data['show_hidden'] = $shf;
-            $show_hidden_files = $shf;
+        if (isset($_POST['js-path-display-mode']) && in_array($_POST['js-path-display-mode'], array('full', 'relative', 'host'))) {
+            $s['path_display_mode'] = $_POST['js-path-display-mode'];
         }
-        if ($cfg->data['hide_Cols'] != $hco) {
-            $cfg->data['hide_Cols'] = $hco;
-            $hide_Cols = $hco;
+        if (isset($_POST['js-online-viewer'])) {
+            $ov = $_POST['js-online-viewer'];
+            $s['online_viewer'] = in_array($ov, array('google', 'microsoft')) ? $ov : false;
         }
-        if ($cfg->data['theme'] != $te3) {
-            $cfg->data['theme'] = $te3;
-            $theme = $te3;
+        if (isset($_POST['js-favicon-path'])) {
+            $s['favicon_path'] = trim($_POST['js-favicon-path']);
         }
-        $cfg->save();
-        echo true;
+        if (isset($_POST['js-ace-fontsize'])) {
+            $afs = (int)$_POST['js-ace-fontsize'];
+            if ($afs >= 8 && $afs <= 48) {
+                $s['ace_fontsize'] = $afs;
+            }
+        }
+        if (isset($_POST['js-ace-theme'])) {
+            $at = trim($_POST['js-ace-theme']);
+            if ($at !== '') {
+                $s['ace_theme'] = $at;
+            }
+        }
+        if (isset($_POST['js-root-path'])) {
+            $rp = trim($_POST['js-root-path']);
+            if ($rp === '' || @is_dir($rp)) {
+                $s['root_path'] = $rp;
+            } else {
+                echo json_encode(array('status' => 'error', 'message' => lng('Root path not found!')));
+                exit();
+            }
+        }
+        if (isset($_POST['js-root-url'])) {
+            $s['root_url'] = trim($_POST['js-root-url']);
+        }
+        if (isset($_POST['js-http-host'])) {
+            $s['http_host'] = trim($_POST['js-http-host']);
+        }
+        if (isset($_POST['js-iconv-encoding'])) {
+            $enc = trim($_POST['js-iconv-encoding']);
+            if ($enc !== '') {
+                $s['iconv_input_encoding'] = $enc;
+            }
+        }
+        if (isset($_POST['js-allowed-file-ext'])) {
+            $s['allowed_file_extensions'] = trim($_POST['js-allowed-file-ext']);
+        }
+        if (isset($_POST['js-allowed-upload-ext'])) {
+            $s['allowed_upload_extensions'] = trim($_POST['js-allowed-upload-ext']);
+        }
+        if (isset($_POST['js-exclude-items'])) {
+            $raw_ex = preg_split('/[
+,]+/', $_POST['js-exclude-items']);
+            $s['exclude_items'] = array_values(array_filter(array_map('trim', $raw_ex), function ($v) { return $v !== ''; }));
+        }
+        if (isset($_POST['js-max-upload-size'])) {
+            $mus = (int)$_POST['js-max-upload-size'];
+            if ($mus > 0) {
+                $s['max_upload_size_bytes'] = $mus;
+            }
+        }
+        if (isset($_POST['js-upload-chunk-size'])) {
+            $ucs = (int)$_POST['js-upload-chunk-size'];
+            if ($ucs > 0) {
+                $s['upload_chunk_size_bytes'] = $ucs;
+            }
+        }
+        if (isset($_POST['js-ip-ruleset']) && in_array($_POST['js-ip-ruleset'], array('OFF', 'AND', 'OR'))) {
+            $s['ip_ruleset'] = $_POST['js-ip-ruleset'];
+        }
+        if (isset($_POST['js-ip-whitelist'])) {
+            $raw_wl = preg_split('/[
+,]+/', $_POST['js-ip-whitelist']);
+            $s['ip_whitelist'] = array_values(array_filter(array_map('trim', $raw_wl), function ($v) { return $v !== ''; }));
+        }
+        if (isset($_POST['js-ip-blacklist'])) {
+            $raw_bl = preg_split('/[
+,]+/', $_POST['js-ip-blacklist']);
+            $s['ip_blacklist'] = array_values(array_filter(array_map('trim', $raw_bl), function ($v) { return $v !== ''; }));
+        }
+
+        if ($cfg->save()) {
+            echo json_encode(array('status' => 'success', 'message' => lng('Settings saved successfully.')));
+        } else {
+            header('HTTP/1.1 500 Internal Server Error');
+            echo json_encode(array('status' => 'error', 'message' => lng('Failed to save configuration. Please ensure this PHP file is writable by the web server.')));
+        }
+        exit();
+    }
+
+    // Create or Update User (Super Admin only)
+    if (isset($_POST['type']) && $_POST['type'] == "user_upsert") {
+        header('Content-Type: application/json');
+        if (!FM_IS_SUPERADMIN) {
+            header('HTTP/1.1 403 Forbidden');
+            echo json_encode(array('status' => 'error', 'message' => lng('Access denied. Super admin privileges required.')));
+            exit();
+        }
+        global $cfg;
+        $u_name = isset($_POST['u_name']) ? trim($_POST['u_name']) : '';
+        $u_pwd = isset($_POST['u_pwd']) ? $_POST['u_pwd'] : '';
+        $u_role = (isset($_POST['u_role']) && $_POST['u_role'] === 'superadmin') ? 'superadmin' : 'user';
+        $u_readonly = isset($_POST['u_readonly']) && $_POST['u_readonly'] == 'true';
+        $u_dir = isset($_POST['u_dir']) ? trim($_POST['u_dir']) : '';
+        $is_edit = isset($_POST['u_mode']) && $_POST['u_mode'] === 'edit';
+
+        if (!preg_match('/^[a-zA-Z0-9._-]{3,64}$/', $u_name)) {
+            echo json_encode(array('status' => 'error', 'message' => lng('Username must be 3-64 characters (letters, numbers, dot, underscore, hyphen).')));
+            exit();
+        }
+        if (!$is_edit && isset($cfg->data['users'][$u_name])) {
+            echo json_encode(array('status' => 'error', 'message' => lng('Username already exists.')));
+            exit();
+        }
+        if ($is_edit && !isset($cfg->data['users'][$u_name])) {
+            echo json_encode(array('status' => 'error', 'message' => lng('User not found.')));
+            exit();
+        }
+        if (!$is_edit && strlen($u_pwd) < 6) {
+            echo json_encode(array('status' => 'error', 'message' => lng('Password must be at least 6 characters long.')));
+            exit();
+        }
+        if ($is_edit && $u_pwd !== '' && strlen($u_pwd) < 6) {
+            echo json_encode(array('status' => 'error', 'message' => lng('Password must be at least 6 characters long.')));
+            exit();
+        }
+
+        // Prevent demoting the last remaining superadmin
+        if ($is_edit && isset($cfg->data['users'][$u_name]['role']) && $cfg->data['users'][$u_name]['role'] === 'superadmin' && $u_role !== 'superadmin') {
+            $super_count = 0;
+            foreach ($cfg->data['users'] as $existing) {
+                if (isset($existing['role']) && $existing['role'] === 'superadmin') {
+                    $super_count++;
+                }
+            }
+            if ($super_count <= 1) {
+                echo json_encode(array('status' => 'error', 'message' => lng('Cannot demote the last remaining super user.')));
+                exit();
+            }
+        }
+
+        $pwd_hash = $is_edit ? $cfg->data['users'][$u_name]['password'] : '';
+        if ($u_pwd !== '') {
+            $pwd_hash = password_hash($u_pwd, PASSWORD_DEFAULT);
+        }
+
+        $cfg->data['users'][$u_name] = array(
+            'password' => $pwd_hash,
+            'role' => $u_role,
+            'readonly' => ($u_role === 'superadmin') ? false : $u_readonly,
+            'directory' => $u_dir
+        );
+
+        if ($cfg->save()) {
+            echo json_encode(array('status' => 'success', 'message' => lng('User saved successfully.')));
+        } else {
+            header('HTTP/1.1 500 Internal Server Error');
+            echo json_encode(array('status' => 'error', 'message' => lng('Failed to save configuration. Please ensure this PHP file is writable by the web server.')));
+        }
+        exit();
+    }
+
+    // Delete User (Super Admin only)
+    if (isset($_POST['type']) && $_POST['type'] == "user_delete") {
+        header('Content-Type: application/json');
+        if (!FM_IS_SUPERADMIN) {
+            header('HTTP/1.1 403 Forbidden');
+            echo json_encode(array('status' => 'error', 'message' => lng('Access denied. Super admin privileges required.')));
+            exit();
+        }
+        global $cfg;
+        $u_name = isset($_POST['u_name']) ? trim($_POST['u_name']) : '';
+        if (!isset($cfg->data['users'][$u_name])) {
+            echo json_encode(array('status' => 'error', 'message' => lng('User not found.')));
+            exit();
+        }
+        if (isset($_SESSION[FM_SESSION_ID]['logged']) && $_SESSION[FM_SESSION_ID]['logged'] === $u_name) {
+            echo json_encode(array('status' => 'error', 'message' => lng('You cannot delete your own active account.')));
+            exit();
+        }
+        if (isset($cfg->data['users'][$u_name]['role']) && $cfg->data['users'][$u_name]['role'] === 'superadmin') {
+            $super_count = 0;
+            foreach ($cfg->data['users'] as $existing) {
+                if (isset($existing['role']) && $existing['role'] === 'superadmin') {
+                    $super_count++;
+                }
+            }
+            if ($super_count <= 1) {
+                echo json_encode(array('status' => 'error', 'message' => lng('Cannot delete the last remaining super user.')));
+                exit();
+            }
+        }
+        unset($cfg->data['users'][$u_name]);
+        if ($cfg->save()) {
+            echo json_encode(array('status' => 'success', 'message' => lng('User deleted successfully.')));
+        } else {
+            header('HTTP/1.1 500 Internal Server Error');
+            echo json_encode(array('status' => 'error', 'message' => lng('Failed to save configuration. Please ensure this PHP file is writable by the web server.')));
+        }
+        exit();
     }
 
     // new password hash
@@ -1591,91 +1885,420 @@ if (isset($_GET['copy']) && !isset($_GET['finish']) && !FM_READONLY) {
     exit;
 }
 
-if (isset($_GET['settings']) && !FM_READONLY) {
+if (isset($_GET['settings']) && FM_IS_SUPERADMIN) {
     fm_show_header(); // HEADER
     fm_show_nav_path(FM_PATH); // current path
     global $cfg, $lang, $lang_list;
+    $cs = $cfg->data['settings'];
+    $c_users = isset($cfg->data['users']) && is_array($cfg->data['users']) ? $cfg->data['users'] : array();
+    $current_logged = isset($_SESSION[FM_SESSION_ID]['logged']) ? $_SESSION[FM_SESSION_ID]['logged'] : '';
 ?>
 
-    <div class="col-md-8 offset-md-2 pt-3">
-        <div class="card mb-2" data-bs-theme="<?php echo FM_THEME; ?>">
-            <h6 class="card-header d-flex justify-content-between">
+    <div class="col-md-10 offset-md-1 pt-3">
+        <div class="card mb-3" data-bs-theme="<?php echo FM_THEME; ?>">
+            <h6 class="card-header d-flex justify-content-between align-items-center">
                 <span><i class="fa fa-cog"></i> <?php echo lng('Settings') ?></span>
-                <a href="?p=<?php echo FM_PATH ?>" class="text-danger"><i class="fa fa-times-circle-o"></i> <?php echo lng('Cancel') ?></a>
+                <a href="?p=<?php echo urlencode(FM_PATH) ?>" class="text-danger text-decoration-none"><i class="fa fa-times-circle-o"></i> <?php echo lng('Cancel') ?></a>
             </h6>
             <div class="card-body">
-                <form id="js-settings-form" action="" method="post" data-type="ajax" onsubmit="return save_settings(this)">
-                    <input type="hidden" name="type" value="settings" aria-label="hidden" aria-hidden="true">
-                    <div class="form-group row">
-                        <label for="js-language" class="col-sm-3 col-form-label"><?php echo lng('Language') ?></label>
-                        <div class="col-sm-5">
-                            <select class="form-select" id="js-language" name="js-language">
-                                <?php
-                                function getSelected($l)
-                                {
-                                    global $lang;
-                                    return ($lang == $l) ? 'selected' : '';
-                                }
-                                foreach ($lang_list as $k => $v) {
-                                    echo "<option value='$k' " . getSelected($k) . ">$v</option>";
-                                }
-                                ?>
-                            </select>
-                        </div>
+                <?php if (!is_writable(__FILE__)): ?>
+                    <div class="alert alert-warning small">
+                        <i class="fa fa-exclamation-triangle"></i> <?php echo lng('Warning: This PHP file is not writable. Configuration changes cannot be saved until file permissions are updated.'); ?>
                     </div>
-                    <div class="mt-3 mb-3 row ">
-                        <label for="js-error-report" class="col-sm-3 col-form-label"><?php echo lng('ErrorReporting') ?></label>
-                        <div class="col-sm-9">
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" role="switch" id="js-error-report" name="js-error-report" value="true" <?php echo $report_errors ? 'checked' : ''; ?> />
+                <?php endif; ?>
+
+                <div id="js-settings-alert" class="alert d-none" role="alert"></div>
+
+                <ul class="nav nav-tabs mb-3" id="fmSettingsTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="tab-general-btn" data-bs-toggle="tab" data-bs-target="#tab-general" type="button" role="tab">
+                            <i class="fa fa-sliders"></i> <?php echo lng('General') ?>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="tab-security-btn" data-bs-toggle="tab" data-bs-target="#tab-security" type="button" role="tab">
+                            <i class="fa fa-shield"></i> <?php echo lng('Paths & Security') ?>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="tab-users-btn" data-bs-toggle="tab" data-bs-target="#tab-users" type="button" role="tab">
+                            <i class="fa fa-users"></i> <?php echo lng('Users') ?> <span class="badge bg-secondary"><?php echo count($c_users); ?></span>
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="tab-content">
+                    <!-- General & Paths/Security Form (single submit saves all settings atomically) -->
+                    <div class="tab-pane fade show active" id="tab-general" role="tabpanel">
+                        <form id="js-settings-form" action="" method="post" data-type="ajax" onsubmit="return save_settings(this)">
+                            <input type="hidden" name="type" value="settings" aria-label="hidden" aria-hidden="true">
+
+                            <div class="row mb-3">
+                                <label for="js-language" class="col-sm-3 col-form-label"><?php echo lng('Language') ?></label>
+                                <div class="col-sm-5">
+                                    <select class="form-select" id="js-language" name="js-language">
+                                        <?php
+                                        foreach ($lang_list as $k => $v) {
+                                            $sel = ($cs['lang'] == $k) ? 'selected' : '';
+                                            echo "<option value='" . fm_enc($k) . "' {$sel}>" . fm_enc($v) . "</option>";
+                                        }
+                                        ?>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <label for="js-3-0" class="col-sm-3 col-form-label"><?php echo lng('Theme') ?></label>
+                                <div class="col-sm-5">
+                                    <select class="form-select w-100 text-capitalize" id="js-3-0" name="js-theme-3">
+                                        <option value="light" <?php echo ($cs['theme'] == "light") ? 'selected' : ''; ?>><?php echo lng('light') ?></option>
+                                        <option value="dark" <?php echo ($cs['theme'] == "dark") ? 'selected' : ''; ?>><?php echo lng('dark') ?></option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <label for="js-error-report" class="col-sm-3 col-form-label"><?php echo lng('ErrorReporting') ?></label>
+                                <div class="col-sm-9 d-flex align-items-center">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" role="switch" id="js-error-report" name="js-error-report" value="true" <?php echo !empty($cs['error_reporting']) ? 'checked' : ''; ?> />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <label for="js-show-hidden" class="col-sm-3 col-form-label"><?php echo lng('ShowHiddenFiles') ?></label>
+                                <div class="col-sm-9 d-flex align-items-center">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" role="switch" id="js-show-hidden" name="js-show-hidden" value="true" <?php echo !empty($cs['show_hidden']) ? 'checked' : ''; ?> />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <label for="js-hide-cols" class="col-sm-3 col-form-label"><?php echo lng('HideColumns') ?></label>
+                                <div class="col-sm-9 d-flex align-items-center">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" role="switch" id="js-hide-cols" name="js-hide-cols" value="true" <?php echo !empty($cs['hide_Cols']) ? 'checked' : ''; ?> />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <label for="js-sticky-navbar" class="col-sm-3 col-form-label"><?php echo lng('Sticky Navbar') ?></label>
+                                <div class="col-sm-9 d-flex align-items-center">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" role="switch" id="js-sticky-navbar" name="js-sticky-navbar" value="true" <?php echo !empty($cs['sticky_navbar']) ? 'checked' : ''; ?> />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <label for="js-edit-files" class="col-sm-3 col-form-label"><?php echo lng('Enable File Editor (Ace)') ?></label>
+                                <div class="col-sm-9 d-flex align-items-center">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" role="switch" id="js-edit-files" name="js-edit-files" value="true" <?php echo !empty($cs['edit_files']) ? 'checked' : ''; ?> />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <label for="js-use-highlightjs" class="col-sm-3 col-form-label"><?php echo lng('Enable Highlight.js') ?></label>
+                                <div class="col-sm-9 d-flex align-items-center">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" role="switch" id="js-use-highlightjs" name="js-use-highlightjs" value="true" <?php echo !empty($cs['use_highlightjs']) ? 'checked' : ''; ?> />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <label for="js-highlightjs-style" class="col-sm-3 col-form-label"><?php echo lng('Highlight.js Style') ?></label>
+                                <div class="col-sm-5">
+                                    <input type="text" class="form-control" id="js-highlightjs-style" name="js-highlightjs-style" value="<?php echo fm_enc($cs['highlightjs_style']); ?>" placeholder="vs">
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <label for="js-ace-theme" class="col-sm-3 col-form-label"><?php echo lng('Ace Editor Theme / Font Size') ?></label>
+                                <div class="col-sm-3">
+                                    <input type="text" class="form-control" id="js-ace-theme" name="js-ace-theme" value="<?php echo fm_enc($cs['ace_theme']); ?>" placeholder="textmate">
+                                </div>
+                                <div class="col-sm-2">
+                                    <input type="number" class="form-control" id="js-ace-fontsize" name="js-ace-fontsize" min="8" max="48" value="<?php echo (int)$cs['ace_fontsize']; ?>">
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <label for="js-default-timezone" class="col-sm-3 col-form-label"><?php echo lng('Timezone') ?></label>
+                                <div class="col-sm-5">
+                                    <input type="text" class="form-control" id="js-default-timezone" name="js-default-timezone" value="<?php echo fm_enc($cs['default_timezone']); ?>" placeholder="Etc/UTC">
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <label for="js-datetime-format" class="col-sm-3 col-form-label"><?php echo lng('Date/Time Format') ?></label>
+                                <div class="col-sm-5">
+                                    <input type="text" class="form-control" id="js-datetime-format" name="js-datetime-format" value="<?php echo fm_enc($cs['datetime_format']); ?>" placeholder="m/d/Y g:i A">
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <label for="js-path-display-mode" class="col-sm-3 col-form-label"><?php echo lng('Path Display Mode') ?></label>
+                                <div class="col-sm-5">
+                                    <select class="form-select" id="js-path-display-mode" name="js-path-display-mode">
+                                        <option value="full" <?php echo ($cs['path_display_mode'] == 'full') ? 'selected' : ''; ?>>full</option>
+                                        <option value="relative" <?php echo ($cs['path_display_mode'] == 'relative') ? 'selected' : ''; ?>>relative</option>
+                                        <option value="host" <?php echo ($cs['path_display_mode'] == 'host') ? 'selected' : ''; ?>>host</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <label for="js-online-viewer" class="col-sm-3 col-form-label"><?php echo lng('Online Docs Viewer') ?></label>
+                                <div class="col-sm-5">
+                                    <select class="form-select" id="js-online-viewer" name="js-online-viewer">
+                                        <option value="google" <?php echo ($cs['online_viewer'] === 'google') ? 'selected' : ''; ?>>Google</option>
+                                        <option value="microsoft" <?php echo ($cs['online_viewer'] === 'microsoft') ? 'selected' : ''; ?>>Microsoft</option>
+                                        <option value="false" <?php echo ($cs['online_viewer'] === false) ? 'selected' : ''; ?>>Disabled</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <label for="js-favicon-path" class="col-sm-3 col-form-label"><?php echo lng('Favicon Path') ?></label>
+                                <div class="col-sm-6">
+                                    <input type="text" class="form-control" id="js-favicon-path" name="js-favicon-path" value="<?php echo fm_enc($cs['favicon_path']); ?>" placeholder="images/icons/favicon.png">
+                                </div>
+                            </div>
+
+                            <div class="mt-3">
+                                <button type="submit" class="btn btn-success"><i class="fa fa-check-circle"></i> <?php echo lng('Save'); ?></button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="tab-pane fade" id="tab-security" role="tabpanel">
+                            <div class="row mb-3">
+                                <label for="js-use-auth" class="col-sm-3 col-form-label"><?php echo lng('Enable Authentication') ?></label>
+                                <div class="col-sm-9 d-flex align-items-center">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" role="switch" id="js-use-auth" name="js-use-auth" value="true" form="js-settings-form" <?php echo !empty($cs['use_auth']) ? 'checked' : ''; ?> />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <label for="js-global-readonly" class="col-sm-3 col-form-label"><?php echo lng('Global Read-Only') ?></label>
+                                <div class="col-sm-9 d-flex align-items-center">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" role="switch" id="js-global-readonly" name="js-global-readonly" value="true" form="js-settings-form" <?php echo !empty($cs['global_readonly']) ? 'checked' : ''; ?> />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <label for="js-root-path" class="col-sm-3 col-form-label"><?php echo lng('Root Path') ?></label>
+                                <div class="col-sm-7">
+                                    <input type="text" class="form-control" id="js-root-path" name="js-root-path" form="js-settings-form" value="<?php echo fm_enc($cs['root_path']); ?>" placeholder="<?php echo fm_enc(isset($_SERVER['DOCUMENT_ROOT']) ? $_SERVER['DOCUMENT_ROOT'] : ''); ?>">
+                                    <div class="form-text"><?php echo lng('Leave blank to use server DOCUMENT_ROOT.'); ?></div>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <label for="js-root-url" class="col-sm-3 col-form-label"><?php echo lng('Root URL') ?></label>
+                                <div class="col-sm-7">
+                                    <input type="text" class="form-control" id="js-root-url" name="js-root-url" form="js-settings-form" value="<?php echo fm_enc($cs['root_url']); ?>" placeholder="">
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <label for="js-http-host" class="col-sm-3 col-form-label"><?php echo lng('HTTP Host') ?></label>
+                                <div class="col-sm-7">
+                                    <input type="text" class="form-control" id="js-http-host" name="js-http-host" form="js-settings-form" value="<?php echo fm_enc($cs['http_host']); ?>" placeholder="<?php echo fm_enc(isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : ''); ?>">
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <label for="js-allowed-file-ext" class="col-sm-3 col-form-label"><?php echo lng('Allowed File Extensions') ?></label>
+                                <div class="col-sm-7">
+                                    <input type="text" class="form-control" id="js-allowed-file-ext" name="js-allowed-file-ext" form="js-settings-form" value="<?php echo fm_enc($cs['allowed_file_extensions']); ?>" placeholder="txt,html,css,js">
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <label for="js-allowed-upload-ext" class="col-sm-3 col-form-label"><?php echo lng('Allowed Upload Extensions') ?></label>
+                                <div class="col-sm-7">
+                                    <input type="text" class="form-control" id="js-allowed-upload-ext" name="js-allowed-upload-ext" form="js-settings-form" value="<?php echo fm_enc($cs['allowed_upload_extensions']); ?>" placeholder="gif,png,jpg,pdf">
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <label for="js-exclude-items" class="col-sm-3 col-form-label"><?php echo lng('Exclude Items') ?></label>
+                                <div class="col-sm-7">
+                                    <textarea class="form-control" id="js-exclude-items" name="js-exclude-items" form="js-settings-form" rows="2" placeholder="One per line or comma-separated"><?php echo fm_enc(implode("
+", is_array($cs['exclude_items']) ? $cs['exclude_items'] : array())); ?></textarea>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <label for="js-max-upload-size" class="col-sm-3 col-form-label"><?php echo lng('Max Upload / Chunk (bytes)') ?></label>
+                                <div class="col-sm-3">
+                                    <input type="number" class="form-control" id="js-max-upload-size" name="js-max-upload-size" form="js-settings-form" value="<?php echo (int)$cs['max_upload_size_bytes']; ?>">
+                                </div>
+                                <div class="col-sm-3">
+                                    <input type="number" class="form-control" id="js-upload-chunk-size" name="js-upload-chunk-size" form="js-settings-form" value="<?php echo (int)$cs['upload_chunk_size_bytes']; ?>">
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <label for="js-iconv-encoding" class="col-sm-3 col-form-label"><?php echo lng('Iconv Input Encoding') ?></label>
+                                <div class="col-sm-4">
+                                    <input type="text" class="form-control" id="js-iconv-encoding" name="js-iconv-encoding" form="js-settings-form" value="<?php echo fm_enc($cs['iconv_input_encoding']); ?>" placeholder="UTF-8">
+                                </div>
+                            </div>
+
+                            <hr />
+                            <div class="row mb-3">
+                                <label for="js-ip-ruleset" class="col-sm-3 col-form-label"><?php echo lng('IP Ruleset') ?></label>
+                                <div class="col-sm-4">
+                                    <select class="form-select" id="js-ip-ruleset" name="js-ip-ruleset" form="js-settings-form">
+                                        <option value="OFF" <?php echo ($cs['ip_ruleset'] == 'OFF') ? 'selected' : ''; ?>>OFF</option>
+                                        <option value="AND" <?php echo ($cs['ip_ruleset'] == 'AND') ? 'selected' : ''; ?>>AND</option>
+                                        <option value="OR" <?php echo ($cs['ip_ruleset'] == 'OR') ? 'selected' : ''; ?>>OR</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <label for="js-ip-silent" class="col-sm-3 col-form-label"><?php echo lng('IP Silent Block') ?></label>
+                                <div class="col-sm-9 d-flex align-items-center">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" role="switch" id="js-ip-silent" name="js-ip-silent" value="true" form="js-settings-form" <?php echo !empty($cs['ip_silent']) ? 'checked' : ''; ?> />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <label for="js-ip-whitelist" class="col-sm-3 col-form-label"><?php echo lng('IP Whitelist') ?></label>
+                                <div class="col-sm-7">
+                                    <textarea class="form-control" id="js-ip-whitelist" name="js-ip-whitelist" form="js-settings-form" rows="2"><?php echo fm_enc(implode("
+", is_array($cs['ip_whitelist']) ? $cs['ip_whitelist'] : array())); ?></textarea>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <label for="js-ip-blacklist" class="col-sm-3 col-form-label"><?php echo lng('IP Blacklist') ?></label>
+                                <div class="col-sm-7">
+                                    <textarea class="form-control" id="js-ip-blacklist" name="js-ip-blacklist" form="js-settings-form" rows="2"><?php echo fm_enc(implode("
+", is_array($cs['ip_blacklist']) ? $cs['ip_blacklist'] : array())); ?></textarea>
+                                </div>
+                            </div>
+
+                            <div class="mt-3">
+                                <button type="submit" form="js-settings-form" class="btn btn-success"><i class="fa fa-check-circle"></i> <?php echo lng('Save'); ?></button>
+                            </div>
+                    </div>
+
+                    <!-- Users Management Tab -->
+                    <div class="tab-pane fade" id="tab-users" role="tabpanel">
+                        <div class="table-responsive mb-4">
+                            <table class="table table-sm table-bordered align-middle">
+                                <thead>
+                                    <tr>
+                                        <th><?php echo lng('Username'); ?></th>
+                                        <th><?php echo lng('Role'); ?></th>
+                                        <th><?php echo lng('Read-Only'); ?></th>
+                                        <th><?php echo lng('Directory'); ?></th>
+                                        <th class="text-end"><?php echo lng('Actions'); ?></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php if (empty($c_users)): ?>
+                                        <tr><td colspan="5" class="text-center text-muted"><?php echo lng('No users configured.'); ?></td></tr>
+                                    <?php else: ?>
+                                        <?php foreach ($c_users as $u_name => $u_info): ?>
+                                            <?php
+                                            $u_role_val = isset($u_info['role']) ? $u_info['role'] : 'user';
+                                            $u_ro_val = !empty($u_info['readonly']);
+                                            $u_dir_val = isset($u_info['directory']) ? $u_info['directory'] : '';
+                                            ?>
+                                            <tr>
+                                                <td>
+                                                    <strong><?php echo fm_enc($u_name); ?></strong>
+                                                    <?php if ($u_name === $current_logged): ?>
+                                                        <span class="badge bg-info text-dark ms-1"><?php echo lng('You'); ?></span>
+                                                    <?php endif; ?>
+                                                </td>
+                                                <td>
+                                                    <span class="badge <?php echo ($u_role_val === 'superadmin') ? 'bg-primary' : 'bg-secondary'; ?>">
+                                                        <?php echo ($u_role_val === 'superadmin') ? lng('Super Admin') : lng('User'); ?>
+                                                    </span>
+                                                </td>
+                                                <td><?php echo $u_ro_val ? lng('Yes') : lng('No'); ?></td>
+                                                <td><code><?php echo $u_dir_val !== '' ? fm_enc($u_dir_val) : '-'; ?></code></td>
+                                                <td class="text-end">
+                                                    <button type="button" class="btn btn-sm btn-outline-primary"
+                                                        onclick="fm_edit_user(<?php echo htmlspecialchars(json_encode($u_name), ENT_QUOTES, 'UTF-8'); ?>, <?php echo htmlspecialchars(json_encode($u_role_val), ENT_QUOTES, 'UTF-8'); ?>, <?php echo $u_ro_val ? 'true' : 'false'; ?>, <?php echo htmlspecialchars(json_encode($u_dir_val), ENT_QUOTES, 'UTF-8'); ?>)">
+                                                        <i class="fa fa-pencil"></i>
+                                                    </button>
+                                                    <?php if ($u_name !== $current_logged): ?>
+                                                        <button type="button" class="btn btn-sm btn-outline-danger"
+                                                            onclick="fm_delete_user(<?php echo htmlspecialchars(json_encode($u_name), ENT_QUOTES, 'UTF-8'); ?>)">
+                                                            <i class="fa fa-trash"></i>
+                                                        </button>
+                                                    <?php endif; ?>
+                                                </td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    <?php endif; ?>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="card" data-bs-theme="<?php echo FM_THEME; ?>">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <span id="js-user-form-title"><i class="fa fa-user-plus"></i> <?php echo lng('Add User'); ?></span>
+                                <button type="button" class="btn btn-sm btn-outline-secondary d-none" id="js-user-form-reset" onclick="fm_reset_user_form()"><?php echo lng('New User'); ?></button>
+                            </div>
+                            <div class="card-body">
+                                <form id="js-user-form" action="" method="post" onsubmit="return fm_save_user(this)">
+                                    <input type="hidden" name="type" value="user_upsert">
+                                    <input type="hidden" name="u_mode" id="js-u-mode" value="create">
+                                    <div class="row g-3">
+                                        <div class="col-md-4">
+                                            <label for="js-u-name" class="form-label"><?php echo lng('Username'); ?></label>
+                                            <input type="text" class="form-control" id="js-u-name" name="u_name" minlength="3" maxlength="64" pattern="[a-zA-Z0-9._-]{3,64}" required>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label for="js-u-pwd" class="form-label"><?php echo lng('Password'); ?></label>
+                                            <input type="password" class="form-control" id="js-u-pwd" name="u_pwd" placeholder="Min 6 characters" required>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label for="js-u-role" class="form-label"><?php echo lng('Role'); ?></label>
+                                            <select class="form-select" id="js-u-role" name="u_role">
+                                                <option value="user"><?php echo lng('User'); ?></option>
+                                                <option value="superadmin"><?php echo lng('Super Admin'); ?></option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="js-u-dir" class="form-label"><?php echo lng('User Directory (optional)'); ?></label>
+                                            <input type="text" class="form-control" id="js-u-dir" name="u_dir" placeholder="/path/to/user/folder">
+                                        </div>
+                                        <div class="col-md-6 d-flex align-items-end">
+                                            <div class="form-check form-switch mb-2">
+                                                <input class="form-check-input" type="checkbox" role="switch" id="js-u-readonly" name="u_readonly" value="true">
+                                                <label class="form-check-label" for="js-u-readonly"><?php echo lng('Read-Only'); ?></label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="mt-3">
+                                        <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> <?php echo lng('Save User'); ?></button>
+                                    </div>
+                                </form>
                             </div>
                         </div>
                     </div>
-
-                    <div class="mb-3 row">
-                        <label for="js-show-hidden" class="col-sm-3 col-form-label"><?php echo lng('ShowHiddenFiles') ?></label>
-                        <div class="col-sm-9">
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" role="switch" id="js-show-hidden" name="js-show-hidden" value="true" <?php echo $show_hidden_files ? 'checked' : ''; ?> />
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="mb-3 row">
-                        <label for="js-hide-cols" class="col-sm-3 col-form-label"><?php echo lng('HideColumns') ?></label>
-                        <div class="col-sm-9">
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" role="switch" id="js-hide-cols" name="js-hide-cols" value="true" <?php echo $hide_Cols ? 'checked' : ''; ?> />
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="mb-3 row">
-                        <label for="js-3-1" class="col-sm-3 col-form-label"><?php echo lng('Theme') ?></label>
-                        <div class="col-sm-5">
-                            <select class="form-select w-100 text-capitalize" id="js-3-0" name="js-theme-3">
-                                <option value='light' <?php if ($theme == "light") {
-                                                            echo "selected";
-                                                        } ?>>
-                                    <?php echo lng('light') ?>
-                                </option>
-                                <option value='dark' <?php if ($theme == "dark") {
-                                                            echo "selected";
-                                                        } ?>>
-                                    <?php echo lng('dark') ?>
-                                </option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="mb-3 row">
-                        <div class="col-sm-10">
-                            <button type="submit" class="btn btn-success"> <i class="fa fa-check-circle"></i> <?php echo lng('Save'); ?></button>
-                        </div>
-                    </div>
-
-                    <small class="text-body-secondary">* <?php echo lng('Sometimes the save action may not work on the first try, so please attempt it again') ?>.</small>
-                </form>
+                </div>
             </div>
         </div>
     </div>
@@ -3688,55 +4311,200 @@ class FM_Zipper_Tar
 }
 
 /**
- * Save Configuration
+ * Embedded Configuration & User Store
+ * Persists all settings and users after __halt_compiler() as ADMIN_DATA_B64:<base64_json>
  */
 class FM_Config
 {
     var $data;
 
+    static function getDefaults()
+    {
+        return array(
+            'settings' => array(
+                'lang' => 'en',
+                'error_reporting' => false,
+                'show_hidden' => false,
+                'hide_Cols' => false,
+                'theme' => 'light',
+                'use_auth' => true,
+                'global_readonly' => false,
+                'use_highlightjs' => true,
+                'highlightjs_style' => 'vs',
+                'edit_files' => true,
+                'default_timezone' => 'Etc/UTC',
+                'root_path' => '',
+                'root_url' => '',
+                'http_host' => '',
+                'iconv_input_encoding' => 'UTF-8',
+                'datetime_format' => 'm/d/Y g:i A',
+                'path_display_mode' => 'full',
+                'allowed_file_extensions' => '',
+                'allowed_upload_extensions' => '',
+                'favicon_path' => '',
+                'exclude_items' => array(),
+                'online_viewer' => 'google',
+                'sticky_navbar' => true,
+                'max_upload_size_bytes' => 5000000000,
+                'upload_chunk_size_bytes' => 2000000,
+                'ip_ruleset' => 'OFF',
+                'ip_silent' => true,
+                'ip_whitelist' => array('127.0.0.1', '::1'),
+                'ip_blacklist' => array('0.0.0.0', '::'),
+                'ace_fontsize' => 12,
+                'ace_theme' => 'textmate',
+                'ext_language' => array(
+                    'js' => 'javascript',
+                    'ts' => 'typescript',
+                    'py' => 'python',
+                    'c' => 'c_cpp',
+                    'h' => 'c_cpp',
+                    'cpp' => 'c_cpp',
+                    'hpp' => 'c_cpp',
+                    'rs' => 'rust',
+                    'yml' => 'yaml',
+                    'bat' => 'batchfile',
+                    'go' => 'golang',
+                    'md' => 'markdown',
+                    'hbs' => 'handlebars',
+                    'cs' => 'csharp',
+                    'ps1' => 'powershell',
+                    'htm' => 'html',
+                    'htaccess' => 'apache_conf',
+                ),
+            ),
+            'users' => array(),
+        );
+    }
+
     function __construct()
     {
-        global $root_path, $root_url, $CONFIG;
-        $fm_url = $root_url . $_SERVER["PHP_SELF"];
-        $this->data = array(
-            'lang' => 'en',
-            'error_reporting' => true,
-            'show_hidden' => true
-        );
-        $data = false;
-        if (strlen($CONFIG)) {
-            $data = fm_object_to_array(json_decode($CONFIG));
-        } else {
-            $msg = lng("AppName").'<br>Error: Cannot load configuration';
-            if (substr($fm_url, -1) == '/') {
-                $fm_url = rtrim($fm_url, '/');
-                $msg .= '<br>';
-                $msg .= '<br>Seems like you have a trailing slash on the URL.';
-                $msg .= '<br>Try this link: <a href="' . $fm_url . '">' . $fm_url . '</a>';
+        $defaults = self::getDefaults();
+        $this->data = $defaults;
+
+        $loaded = $this->load();
+        if (is_array($loaded)) {
+            if (isset($loaded['settings']) && is_array($loaded['settings'])) {
+                $this->data['settings'] = array_merge($defaults['settings'], $loaded['settings']);
             }
-            die($msg);
+            if (isset($loaded['users']) && is_array($loaded['users'])) {
+                $this->data['users'] = $loaded['users'];
+            }
         }
-        if (is_array($data) && count($data)) $this->data = $data;
-        else $this->save();
+    }
+
+    function load()
+    {
+        $raw = '';
+        if (defined('__COMPILER_HALT_OFFSET__')) {
+            $fp = @fopen(__FILE__, 'rb');
+            if ($fp) {
+                fseek($fp, __COMPILER_HALT_OFFSET__);
+                $raw = stream_get_contents($fp);
+                fclose($fp);
+            }
+        } else {
+            $content = @file_get_contents(__FILE__);
+            $marker = '<' . '?php __halt_compiler();';
+            if ($content !== false) {
+                $pos = strrpos($content, $marker);
+                if ($pos !== false) {
+                    $raw = substr($content, $pos + strlen($marker));
+                }
+            }
+        }
+
+        $prefix = 'ADMIN_DATA_' . 'B64:';
+        if ($raw !== '' && preg_match('/' . preg_quote($prefix, '/') . '([A-Za-z0-9+\/=]+)/', $raw, $m)) {
+            $json = base64_decode($m[1], true);
+            if ($json !== false) {
+                $decoded = json_decode($json, true);
+                if (is_array($decoded)) {
+                    return $decoded;
+                }
+            }
+        }
+        return false;
     }
 
     function save()
     {
-        global $config_file;
-        $fm_file = is_readable($config_file) ? $config_file : __FILE__;
-        $var_name = '$CONFIG';
-        $var_value = var_export(json_encode($this->data), true);
-        $config_string = "<?php" . chr(13) . chr(10) . "//Default Configuration" . chr(13) . chr(10) . "$var_name = $var_value;" . chr(13) . chr(10);
-        if (is_writable($fm_file)) {
-            $lines = file($fm_file);
-            if ($fh = @fopen($fm_file, "w")) {
-                @fputs($fh, $config_string, strlen($config_string));
-                for ($x = 3; $x < count($lines); $x++) {
-                    @fputs($fh, $lines[$x], strlen($lines[$x]));
+        $fm_file = __FILE__;
+        if (!is_writable($fm_file)) {
+            return false;
+        }
+
+        $php_head = false;
+        if (defined('__COMPILER_HALT_OFFSET__')) {
+            $fp = @fopen($fm_file, 'rb');
+            if ($fp) {
+                $php_head = fread($fp, __COMPILER_HALT_OFFSET__);
+                fclose($fp);
+            }
+        } else {
+            $content = @file_get_contents($fm_file);
+            $marker = '<' . '?php __halt_compiler();';
+            if ($content !== false) {
+                $pos = strrpos($content, $marker);
+                if ($pos !== false) {
+                    $php_head = substr($content, 0, $pos + strlen($marker));
                 }
-                @fclose($fh);
             }
         }
+
+        if ($php_head === false || strlen($php_head) === 0) {
+            return false;
+        }
+
+        $json = json_encode($this->data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        if ($json === false) {
+            return false;
+        }
+        $payload = "
+" . 'ADMIN_DATA_' . 'B64:' . base64_encode($json) . "
+";
+        $new_content = $php_head . $payload;
+
+        // Atomic write via temp file in the same directory when possible
+        $dir = dirname($fm_file);
+        $perms = @fileperms($fm_file);
+        if (is_writable($dir)) {
+            $tmp_file = $dir . DIRECTORY_SEPARATOR . '.' . basename($fm_file) . '.tmp.' . uniqid('', true);
+            if (@file_put_contents($tmp_file, $new_content, LOCK_EX) === strlen($new_content)) {
+                if ($perms !== false) {
+                    @chmod($tmp_file, $perms & 0777);
+                }
+                if (@rename($tmp_file, $fm_file)) {
+                    if (function_exists('opcache_invalidate')) {
+                        @opcache_invalidate($fm_file, true);
+                    }
+                    return true;
+                }
+            }
+            if (file_exists($tmp_file)) {
+                @unlink($tmp_file);
+            }
+        }
+
+        // Fallback: locked in-place write when file is writable but parent directory is not
+        $fh = @fopen($fm_file, 'c+b');
+        if (!$fh) {
+            return false;
+        }
+        $ok = false;
+        if (@flock($fh, LOCK_EX)) {
+            @ftruncate($fh, 0);
+            @rewind($fh);
+            $written = @fwrite($fh, $new_content);
+            @fflush($fh);
+            @flock($fh, LOCK_UN);
+            $ok = ($written === strlen($new_content));
+        }
+        @fclose($fh);
+        if ($ok && function_exists('opcache_invalidate')) {
+            @opcache_invalidate($fm_file, true);
+        }
+        return $ok;
     }
 }
 
@@ -3808,7 +4576,7 @@ function fm_show_nav_path($path)
                             </a>
 
                             <div class="dropdown-menu dropdown-menu-end text-small shadow" aria-labelledby="navbarDropdownMenuLink-5" data-bs-theme="<?php echo FM_THEME; ?>">
-                                <?php if (!FM_READONLY): ?>
+                                <?php if (FM_IS_SUPERADMIN): ?>
                                     <a title="<?php echo lng('Settings') ?>" class="dropdown-item nav-link" href="?p=<?php echo urlencode(FM_PATH) ?>&amp;settings=1"><i class="fa fa-cog" aria-hidden="true"></i> <?php echo lng('Settings') ?></a>
                                 <?php endif ?>
                                 <a title="<?php echo lng('Help') ?>" class="dropdown-item nav-link" href="?p=<?php echo urlencode(FM_PATH) ?>&amp;help=2"><i class="fa fa-exclamation-circle" aria-hidden="true"></i> <?php echo lng('Help') ?></a>
@@ -3816,7 +4584,7 @@ function fm_show_nav_path($path)
                             </div>
                         </li>
                     <?php else: ?>
-                        <?php if (!FM_READONLY): ?>
+                        <?php if (FM_IS_SUPERADMIN): ?>
                             <li class="nav-item">
                                 <a title="<?php echo lng('Settings') ?>" class="dropdown-item nav-link" href="?p=<?php echo urlencode(FM_PATH) ?>&amp;settings=1"><i class="fa fa-cog" aria-hidden="true"></i> <?php echo lng('Settings') ?></a>
                             </li>
@@ -4982,20 +5750,108 @@ function fm_show_header_login()
                 $(".js-new-pwd").toggleClass('hidden');
             }
 
+            function fm_show_settings_alert(type, msg) {
+                let el = $('#js-settings-alert');
+                el.removeClass('d-none alert-success alert-danger').addClass(type === 'success' ? 'alert-success' : 'alert-danger').text(msg);
+            }
+
             // Save Settings
             function save_settings($this) {
                 let form = $($this);
                 $.ajax({
                     type: form.attr('method'),
                     url: form.attr('action'),
-                    data: form.serialize() + "&token=" + window.csrf + "&ajax=" + true,
-                    success: function(data) {
-                        if (data) {
+                    data: form.serialize() + "&token=" + window.csrf + "&ajax=true",
+                    dataType: 'json',
+                    success: function(res) {
+                        if (res && res.status === 'success') {
                             window.location.reload();
+                        } else {
+                            fm_show_settings_alert('error', (res && res.message) ? res.message : 'Failed to save settings.');
                         }
+                    },
+                    error: function(xhr) {
+                        let msg = 'Failed to save settings.';
+                        if (xhr.responseJSON && xhr.responseJSON.message) {
+                            msg = xhr.responseJSON.message;
+                        }
+                        fm_show_settings_alert('error', msg);
                     }
                 });
                 return false;
+            }
+
+            function fm_edit_user(name, role, readonly, dir) {
+                $('#js-u-mode').val('edit');
+                $('#js-u-name').val(name).prop('readonly', true);
+                $('#js-u-pwd').val('').prop('required', false).attr('placeholder', 'Leave blank to keep current password');
+                $('#js-u-role').val(role);
+                $('#js-u-dir').val(dir || '');
+                $('#js-u-readonly').prop('checked', !!readonly);
+                $('#js-user-form-title').html('<i class="fa fa-pencil"></i> Edit User: ' + $('<div>').text(name).html());
+                $('#js-user-form-reset').removeClass('d-none');
+            }
+
+            function fm_reset_user_form() {
+                $('#js-u-mode').val('create');
+                $('#js-u-name').val('').prop('readonly', false);
+                $('#js-u-pwd').val('').prop('required', true).attr('placeholder', 'Min 6 characters');
+                $('#js-u-role').val('user');
+                $('#js-u-dir').val('');
+                $('#js-u-readonly').prop('checked', false);
+                $('#js-user-form-title').html('<i class="fa fa-user-plus"></i> Add User');
+                $('#js-user-form-reset').addClass('d-none');
+            }
+
+            function fm_save_user($this) {
+                let form = $($this);
+                $.ajax({
+                    type: 'POST',
+                    url: form.attr('action'),
+                    data: form.serialize() + "&token=" + window.csrf + "&ajax=true",
+                    dataType: 'json',
+                    success: function(res) {
+                        if (res && res.status === 'success') {
+                            window.location.reload();
+                        } else {
+                            fm_show_settings_alert('error', (res && res.message) ? res.message : 'Failed to save user.');
+                        }
+                    },
+                    error: function(xhr) {
+                        let msg = 'Failed to save user.';
+                        if (xhr.responseJSON && xhr.responseJSON.message) {
+                            msg = xhr.responseJSON.message;
+                        }
+                        fm_show_settings_alert('error', msg);
+                    }
+                });
+                return false;
+            }
+
+            function fm_delete_user(name) {
+                if (!confirm('Delete user "' + name + '"?')) {
+                    return;
+                }
+                $.ajax({
+                    type: 'POST',
+                    url: '',
+                    data: { type: 'user_delete', u_name: name, token: window.csrf, ajax: 'true' },
+                    dataType: 'json',
+                    success: function(res) {
+                        if (res && res.status === 'success') {
+                            window.location.reload();
+                        } else {
+                            fm_show_settings_alert('error', (res && res.message) ? res.message : 'Failed to delete user.');
+                        }
+                    },
+                    error: function(xhr) {
+                        let msg = 'Failed to delete user.';
+                        if (xhr.responseJSON && xhr.responseJSON.message) {
+                            msg = xhr.responseJSON.message;
+                        }
+                        fm_show_settings_alert('error', msg);
+                    }
+                });
             }
 
             //Create new password hash
@@ -5693,5 +6549,6 @@ function fm_show_header_login()
         else if (isset($tr['en'][$txt])) return fm_enc($tr['en'][$txt]);
         else return "$txt";
     }
-
 ?>
+<?php __halt_compiler();
+ADMIN_DATA_B64:eyJzZXR0aW5ncyI6eyJsYW5nIjoiZW4iLCJlcnJvcl9yZXBvcnRpbmciOmZhbHNlLCJzaG93X2hpZGRlbiI6ZmFsc2UsImhpZGVfQ29scyI6ZmFsc2UsInRoZW1lIjoibGlnaHQiLCJ1c2VfYXV0aCI6dHJ1ZSwiZ2xvYmFsX3JlYWRvbmx5IjpmYWxzZSwidXNlX2hpZ2hsaWdodGpzIjp0cnVlLCJoaWdobGlnaHRqc19zdHlsZSI6InZzIiwiZWRpdF9maWxlcyI6dHJ1ZSwiZGVmYXVsdF90aW1lem9uZSI6IkV0Yy9VVEMiLCJyb290X3BhdGgiOiIiLCJyb290X3VybCI6IiIsImh0dHBfaG9zdCI6IiIsImljb252X2lucHV0X2VuY29kaW5nIjoiVVRGLTgiLCJkYXRldGltZV9mb3JtYXQiOiJtL2QvWSBnOmkgQSIsInBhdGhfZGlzcGxheV9tb2RlIjoiZnVsbCIsImFsbG93ZWRfZmlsZV9leHRlbnNpb25zIjoiIiwiYWxsb3dlZF91cGxvYWRfZXh0ZW5zaW9ucyI6IiIsImZhdmljb25fcGF0aCI6IiIsImV4Y2x1ZGVfaXRlbXMiOltdLCJvbmxpbmVfdmlld2VyIjoiZ29vZ2xlIiwic3RpY2t5X25hdmJhciI6dHJ1ZSwibWF4X3VwbG9hZF9zaXplX2J5dGVzIjo1MDAwMDAwMDAwLCJ1cGxvYWRfY2h1bmtfc2l6ZV9ieXRlcyI6MjAwMDAwMCwiaXBfcnVsZXNldCI6Ik9GRiIsImlwX3NpbGVudCI6dHJ1ZSwiaXBfd2hpdGVsaXN0IjpbIjEyNy4wLjAuMSIsIjo6MSJdLCJpcF9ibGFja2xpc3QiOlsiMC4wLjAuMCIsIjo6Il0sImFjZV9mb250c2l6ZSI6MTIsImFjZV90aGVtZSI6InRleHRtYXRlIiwiZXh0X2xhbmd1YWdlIjp7ImpzIjoiamF2YXNjcmlwdCIsInRzIjoidHlwZXNjcmlwdCIsInB5IjoicHl0aG9uIiwiYyI6ImNfY3BwIiwiaCI6ImNfY3BwIiwiY3BwIjoiY19jcHAiLCJocHAiOiJjX2NwcCIsInJzIjoicnVzdCIsInltbCI6InlhbWwiLCJiYXQiOiJiYXRjaGZpbGUiLCJnbyI6ImdvbGFuZyIsIm1kIjoibWFya2Rvd24iLCJoYnMiOiJoYW5kbGViYXJzIiwiY3MiOiJjc2hhcnAiLCJwczEiOiJwb3dlcnNoZWxsIiwiaHRtIjoiaHRtbCIsImh0YWNjZXNzIjoiYXBhY2hlX2NvbmYifX0sInVzZXJzIjp7fX0=
